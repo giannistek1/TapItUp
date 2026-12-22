@@ -54,9 +54,6 @@ public partial class GamePage : ContentPage
     private const double HealthDrainBad = 0.020d;
     private const double HealthDrainMiss = 0.045d;
 
-    private ProgressBar? _portraitHealthBar;
-    private ProgressBar? _landscapeHealthBar;
-
     public string SongDataJson { get; set; } = "";
 
     public GamePage()
@@ -310,13 +307,24 @@ public partial class GamePage : ContentPage
         _ => false
     };
 
+    private static readonly Color PerfectColor = Color.FromArgb("#87CEEB");
+    private static readonly Color GreatColor = Color.FromArgb("#00FF00");
+    private static readonly Color GoodColor = Color.FromArgb("#FFFF00");
+    private static readonly Color BadColor = Color.FromArgb("#8A2BE2");
+    private static readonly Color MissColor = Color.FromArgb("#FF0000");
+    private static readonly Color DefaultJudgmentColor = Color.FromArgb("#FFE76A");
+
     private void RefreshHud()
     {
+        var countsLabel = _isPortraitMode ? PortraitCountsLabel : LandscapeCountsLabel;
+        var judgmentLabel = _isPortraitMode ? CenterJudgmentLabel : LandscapeCenterJudgmentLabel;
+        var comboNumberLabel = _isPortraitMode ? CenterComboNumberLabel : LandscapeCenterComboNumberLabel;
+        var comboTextLabel = _isPortraitMode ? CenterComboTextLabel : LandscapeCenterComboTextLabel;
+
         var judgmentText = _engine.LastJudgmentText;
         var countsText = $"PERFECT {_engine.Counts[HitJudgment.Perfect]} • GREAT {_engine.Counts[HitJudgment.Great]} • GOOD {_engine.Counts[HitJudgment.Good]} • BAD {_engine.Counts[HitJudgment.Bad]} • MISS {_engine.Counts[HitJudgment.Miss]}";
 
-        PortraitCountsLabel.Text = countsText;
-        LandscapeCountsLabel.Text = countsText;
+        countsLabel.Text = countsText;
 
         var shouldShowJudgment = !IsStartupMessage(judgmentText);
         var isNewJudgment = _engine.JudgmentSequence != _lastAnimatedJudgmentSequence;
@@ -325,30 +333,21 @@ public partial class GamePage : ContentPage
         {
             _lastAnimatedJudgmentSequence = _engine.JudgmentSequence;
 
-            var judgmentColor = judgmentText switch
+            judgmentLabel.Text = judgmentText;
+            judgmentLabel.TextColor = judgmentText switch
             {
-                "PERFECT" => Color.FromArgb("#87CEEB"),
-                "GREAT" => Color.FromArgb("#00FF00"),
-                "GOOD" => Color.FromArgb("#FFFF00"),
-                "BAD" => Color.FromArgb("#8A2BE2"),
-                "MISS" => Color.FromArgb("#FF0000"),
-                _ => Color.FromArgb("#FFE76A")
+                "PERFECT" => PerfectColor,
+                "GREAT" => GreatColor,
+                "GOOD" => GoodColor,
+                "BAD" => BadColor,
+                "MISS" => MissColor,
+                _ => DefaultJudgmentColor
             };
-
-            var visibleLabel = _isPortraitMode ? CenterJudgmentLabel : LandscapeCenterJudgmentLabel;
-            var hiddenLabel = _isPortraitMode ? LandscapeCenterJudgmentLabel : CenterJudgmentLabel;
-
-            visibleLabel.Text = judgmentText;
-            visibleLabel.TextColor = judgmentColor;
-            visibleLabel.IsVisible = true;
-
-            hiddenLabel.Text = judgmentText;
-            hiddenLabel.TextColor = judgmentColor;
-            hiddenLabel.IsVisible = true;
+            judgmentLabel.IsVisible = true;
 
             if (AnimationsEnabled)
             {
-                _ = AnimateJudgmentAsync(visibleLabel);
+                _ = AnimateJudgmentAsync(judgmentLabel);
             }
 
             if (Enum.TryParse<HitJudgment>(judgmentText, ignoreCase: true, out var parsedJudgment))
@@ -362,8 +361,7 @@ public partial class GamePage : ContentPage
         }
         else if (!shouldShowJudgment)
         {
-            CenterJudgmentLabel.IsVisible = false;
-            LandscapeCenterJudgmentLabel.IsVisible = false;
+            judgmentLabel.IsVisible = false;
         }
 
         var showMissCombo = _engine.MissCombo >= 4;
@@ -371,12 +369,10 @@ public partial class GamePage : ContentPage
         var showCombo = showMissCombo || showGoodCombo;
 
         var comboNumber = showMissCombo ? _engine.MissCombo : _engine.Combo;
-        var comboColor = showMissCombo ? Color.FromArgb("#FF0000") : Colors.White;
+        var comboColor = showMissCombo ? MissColor : Colors.White;
 
-        CenterComboNumberLabel.IsVisible = showCombo;
-        CenterComboTextLabel.IsVisible = showCombo;
-        LandscapeCenterComboNumberLabel.IsVisible = showCombo;
-        LandscapeCenterComboTextLabel.IsVisible = showCombo;
+        comboNumberLabel.IsVisible = showCombo;
+        comboTextLabel.IsVisible = showCombo;
 
         if (showCombo)
         {
@@ -384,24 +380,14 @@ public partial class GamePage : ContentPage
             var comboChanged = comboNumber != _lastAnimatedCombo;
             _lastAnimatedCombo = comboNumber;
 
-            var (visibleNumLabel, visibleTextLabel, hiddenNumLabel, hiddenTextLabel) = _isPortraitMode
-                ? (CenterComboNumberLabel, CenterComboTextLabel, LandscapeCenterComboNumberLabel, LandscapeCenterComboTextLabel)
-                : (LandscapeCenterComboNumberLabel, LandscapeCenterComboTextLabel, CenterComboNumberLabel, CenterComboTextLabel);
-
-            visibleNumLabel.Text = comboNumber.ToString();
-            visibleNumLabel.TextColor = comboColor;
-            visibleTextLabel.Text = "COMBO";
-            visibleTextLabel.TextColor = comboColor;
-
-            hiddenNumLabel.Text = comboNumber.ToString();
-            hiddenNumLabel.TextColor = comboColor;
-            hiddenTextLabel.Text = "COMBO";
-            hiddenTextLabel.TextColor = comboColor;
+            comboNumberLabel.Text = comboNumber.ToString();
+            comboNumberLabel.TextColor = comboColor;
+            comboTextLabel.TextColor = comboColor;
 
             if (comboChanged && AnimationsEnabled)
-                _ = AnimateComboHitAsync(visibleNumLabel, visibleTextLabel, comboColor, isMilestone);
+                _ = AnimateComboHitAsync(comboNumberLabel, comboTextLabel, comboColor, isMilestone);
 
-            if (isMilestone && AnimationsEnabled)
+            if (comboChanged && isMilestone && AnimationsEnabled)
                 _ = ShakeScreenAsync(intensity: 2d, durationMs: 140);
         }
         else
@@ -490,78 +476,30 @@ public partial class GamePage : ContentPage
     }
 
     // ── Health meter ────────────────────────────────────────────────────────
-    private BoxView? _portraitHealthMask;
-    private BoxView? _landscapeHealthMask;
+    private readonly HealthBarDrawable _healthBarDrawable = new();
+    private GraphicsView? _portraitHealthView;
+    private GraphicsView? _landscapeHealthView;
 
     private void BuildHealthMeters()
     {
-        _portraitHealthBar = null;
-        _landscapeHealthBar = null;
+        _portraitHealthView = CreateHealthBarView();
+        _landscapeHealthView = CreateHealthBarView();
 
-        PortraitHealthContainer.Content = CreateRainbowHealthBar(out _portraitHealthMask);
-        LandscapeHealthContainer.Content = CreateRainbowHealthBar(out _landscapeHealthMask);
+        PortraitHealthContainer.Content = _portraitHealthView;
+        LandscapeHealthContainer.Content = _landscapeHealthView;
 
         UpdateHealthBar();
     }
 
-    /// <summary>
-    /// Builds a rainbow gradient bar with a dark right-side mask that reveals
-    /// the gradient left-to-right as health increases.
-    /// </summary>
-    private static Grid CreateRainbowHealthBar(out BoxView mask)
+    private GraphicsView CreateHealthBarView() => new()
     {
-        var rainbow = new BoxView
-        {
-            HeightRequest = 10,
-            HorizontalOptions = LayoutOptions.Fill,
-            CornerRadius = 5,
-            Opacity = 0.95d,
-            Background = new LinearGradientBrush
-            {
-                StartPoint = new Point(0, 0),
-                EndPoint = new Point(1, 0),
-                GradientStops =
-                [
-                    new GradientStop { Color = Color.FromArgb("#FF2D2D"), Offset = 0.00f },
-                    new GradientStop { Color = Color.FromArgb("#FF8C00"), Offset = 0.17f },
-                    new GradientStop { Color = Color.FromArgb("#FFE45E"), Offset = 0.34f },
-                    new GradientStop { Color = Color.FromArgb("#00FF88"), Offset = 0.50f },
-                    new GradientStop { Color = Color.FromArgb("#00C2FF"), Offset = 0.67f },
-                    new GradientStop { Color = Color.FromArgb("#4169E1"), Offset = 0.83f },
-                    new GradientStop { Color = Color.FromArgb("#9B30FF"), Offset = 1.00f },
-                ]
-            }
-        };
-
-        mask = new BoxView
-        {
-            HeightRequest = 10,
-            HorizontalOptions = LayoutOptions.End,
-            CornerRadius = new CornerRadius(0, 5, 0, 5),
-            BackgroundColor = Color.FromArgb("#CC090212"),
-        };
-
-        var track = new BoxView
-        {
-            HeightRequest = 10,
-            HorizontalOptions = LayoutOptions.Fill,
-            CornerRadius = 5,
-            BackgroundColor = Color.FromArgb("#1A1A2E"),
-        };
-
-        var container = new Grid
-        {
-            HeightRequest = 10,
-            HorizontalOptions = LayoutOptions.Fill,
-            Margin = new Thickness(8, 0),
-        };
-
-        container.Add(track);
-        container.Add(rainbow);
-        container.Add(mask);
-
-        return container;
-    }
+        Drawable = _healthBarDrawable,
+        HeightRequest = 10,
+        HorizontalOptions = LayoutOptions.Fill,
+        Margin = new Thickness(8, 0),
+        BackgroundColor = Colors.Transparent,
+        InputTransparent = true
+    };
 
     private void ApplyHealthDelta(HitJudgment judgment)
     {
@@ -580,24 +518,9 @@ public partial class GamePage : ContentPage
 
     private void UpdateHealthBar()
     {
-        SetMaskWidth(_portraitHealthMask, PortraitHealthContainer);
-        SetMaskWidth(_landscapeHealthMask, LandscapeHealthContainer);
-    }
-
-    private void SetMaskWidth(BoxView? maskView, ContentView container)
-    {
-        if (maskView == null) return;
-
-        var containerWidth = container.Width;
-        if (containerWidth <= 0)
-        {
-            container.SizeChanged += (_, _) => SetMaskWidth(maskView, container);
-            return;
-        }
-
-        var innerWidth = Math.Max(0, containerWidth - 16);
-        var emptyFraction = 1d - _health;
-        maskView.WidthRequest = innerWidth * emptyFraction;
+        _healthBarDrawable.Health = _health;
+        _portraitHealthView?.Invalidate();
+        _landscapeHealthView?.Invalidate();
     }
 
     private void TickBeatPulse(double currentTimeSeconds)
@@ -1014,7 +937,18 @@ public partial class GamePage : ContentPage
     private void OnPageSizeChanged(object? sender, EventArgs e)
     {
         var isLandscape = Width > Height;
+        var orientationChanged = _isPortraitMode == isLandscape;
         _isPortraitMode = !isLandscape;
+
+        if (orientationChanged)
+        {
+            var source = isLandscape ? CenterJudgmentLabel : LandscapeCenterJudgmentLabel;
+            var target = isLandscape ? LandscapeCenterJudgmentLabel : CenterJudgmentLabel;
+            target.Text = source.Text;
+            target.TextColor = source.TextColor;
+            target.IsVisible = source.IsVisible;
+            RefreshHud();
+        }
 
         PortraitLayout.IsVisible = !isLandscape;
         LandscapeLayout.IsVisible = isLandscape;
@@ -1118,8 +1052,8 @@ public partial class GamePage : ContentPage
                 HeightRequest = 74
             };
 
-            button.Pressed += (_, _) => { System.Diagnostics.Debug.WriteLine($"🎮 UI Button Pressed event fired for lane {lane}"); HandleLaneInput(lane); };
-            button.Released += (_, _) => { System.Diagnostics.Debug.WriteLine($"🎮 UI Button Released event fired for lane {lane}"); _engine.HandleLaneRelease(lane); };
+            button.Pressed += (_, _) => HandleLaneInput(lane);
+            button.Released += (_, _) => _engine.HandleLaneRelease(lane);
 
             grid.Add(button, column, row);
             return;
@@ -1143,8 +1077,8 @@ public partial class GamePage : ContentPage
             HeightRequest = baseSize
         };
 
-        portraitButton.Pressed += (_, _) => { System.Diagnostics.Debug.WriteLine($"🎮 UI Button Pressed event fired for lane {lane}"); HandleLaneInput(lane); };
-        portraitButton.Released += (_, _) => { System.Diagnostics.Debug.WriteLine($"🎮 UI Button Released event fired for lane {lane}"); _engine.HandleLaneRelease(lane); };
+        portraitButton.Pressed += (_, _) => HandleLaneInput(lane);
+        portraitButton.Released += (_, _) => _engine.HandleLaneRelease(lane);
 
         grid.Add(portraitButton, column, row);
     }
@@ -1172,8 +1106,6 @@ public partial class GamePage : ContentPage
             else
                 LandscapeNoteFieldView?.Invalidate();
         }
-
-        FocusKeyCatcher();
     }
 
     private static ImageSource? TryCreateBackground(SscSong song)

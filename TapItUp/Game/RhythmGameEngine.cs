@@ -338,10 +338,11 @@ public sealed class RhythmGameEngine
             var delta = elapsedSeconds - tick.TimeSeconds;
             if (delta < -TickWindowSeconds) break;
 
+            var isHeld = _laneHoldActive[tick.Lane] && _lanePressed[tick.Lane];
+            if (!isHeld && delta <= TickWindowSeconds) continue;
+
             tick.Scored = true;
-            RegisterJudgment(_laneHoldActive[tick.Lane] && _lanePressed[tick.Lane]
-                ? HitJudgment.Perfect
-                : HitJudgment.Miss);
+            RegisterJudgment(isHeld ? HitJudgment.Perfect : HitJudgment.Miss);
         }
     }
 
@@ -407,8 +408,12 @@ public sealed class RhythmGameEngine
         chord.PressedLanes.Add(lane);
         _laneFlashTimes[lane] = CurrentTimeSeconds;
 
-        if (!chord.IsComplete) return true;
+        if (chord.IsComplete) CompleteChord(chord);
+        return true;
+    }
 
+    private void CompleteChord(PendingChord chord)
+    {
         var worst = HitJudgment.Perfect;
         for (var ni = 0; ni < chord.Notes.Count; ni++)
         {
@@ -425,7 +430,6 @@ public sealed class RhythmGameEngine
 
         RegisterJudgment(worst);
         RemovePendingChord(chord);
-        return true;
     }
 
     /// <summary>Finds the closest unhit note in the given lane within the bad window.</summary>
@@ -482,7 +486,16 @@ public sealed class RhythmGameEngine
         chord.PressedLanes.Add(triggerLane);
         _laneFlashTimes[triggerLane] = CurrentTimeSeconds;
         _pendingChords.Add(chord);
-        foreach (var n in chord.Notes) _pendingChordNoteSet.Add(n);
+        foreach (var n in chord.Notes)
+        {
+            _pendingChordNoteSet.Add(n);
+
+            // A long note may be held before it arrives, so no new press will follow.
+            if (n.Type == NoteType.HoldStart && _lanePressed[n.Lane])
+                chord.PressedLanes.Add(n.Lane);
+        }
+
+        if (chord.IsComplete) CompleteChord(chord);
     }
 
     // -------------------------------------------------------------------------

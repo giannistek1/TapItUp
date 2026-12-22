@@ -65,8 +65,7 @@
                        TextColor="White"
                        HorizontalTextAlignment="Center"
                        IsVisible="False"
-                       Opacity="0.8"
-                       Shadow="{Shadow Brush=Black, Offset='1,1', Radius=4, Opacity=0.8}" />
+                       Opacity="0.8" />
                 <Label x:Name="CenterComboNumberLabel"
                        Text="4"
                        FontSize="{OnPlatform Default=42, iOS=36, Android=36}"
@@ -74,8 +73,7 @@
                        TextColor="White"
                        HorizontalTextAlignment="Center"
                        IsVisible="False"
-                       Opacity="0.9"
-                       Shadow="{Shadow Brush=Black, Offset='2,2', Radius=8, Opacity=0.8}" />
+                       Opacity="0.9" />
             </StackLayout>
 
             <!-- Judgment label — independent overlay, above combo, near top-center -->
@@ -88,8 +86,7 @@
                    HorizontalTextAlignment="Center"
                    Margin="0,-100,0,0"
                    IsVisible="False"
-                   Opacity="0.9"
-                   Shadow="{Shadow Brush=Black, Offset='2,2', Radius=8, Opacity=0.8}" />
+                   Opacity="0.9" />
 
             <!-- Stats overlay -->
             <Label x:Name="PortraitCountsLabel"
@@ -99,8 +96,7 @@
                    HorizontalTextAlignment="Center"
                    VerticalOptions="End"
                    Margin="0,0,0,2"
-                   Opacity="0.8"
-                   Shadow="{Shadow Brush=Black, Offset='1,1', Radius=4, Opacity=0.8}" />
+                   Opacity="0.8" />
 
             <!-- Invisible text entry for keyboard input -->
             <Entry x:Name="KeyCatcher"
@@ -190,8 +186,7 @@
                            TextColor="White"
                            HorizontalTextAlignment="Center"
                            IsVisible="False"
-                           Opacity="0.8"
-                           Shadow="{Shadow Brush=Black, Offset='1,1', Radius=4, Opacity=0.8}" />
+                           Opacity="0.8" />
                     <Label x:Name="LandscapeCenterComboNumberLabel"
                            Text="4"
                            FontSize="28"
@@ -199,8 +194,7 @@
                            TextColor="White"
                            HorizontalTextAlignment="Center"
                            IsVisible="False"
-                           Opacity="0.9"
-                           Shadow="{Shadow Brush=Black, Offset='2,2', Radius=8, Opacity=0.8}" />
+                           Opacity="0.9" />
                 </StackLayout>
 
                 <!-- Judgment label — independent overlay above combo -->
@@ -213,8 +207,7 @@
                        HorizontalTextAlignment="Center"
                        Margin="0,-80,0,0"
                        IsVisible="False"
-                       Opacity="0.9"
-                       Shadow="{Shadow Brush=Black, Offset='2,2', Radius=8, Opacity=0.8}" />
+                       Opacity="0.9" />
             </Grid>
 
             <!-- Right side - Scaling pad area -->
