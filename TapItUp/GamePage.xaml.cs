@@ -85,9 +85,12 @@ public partial class GamePage : ContentPage
         Dispatcher.StartTimer(TimeSpan.FromMilliseconds(16), OnFrame);
     }
 
+    private bool _isPageActive;
+
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        _isPageActive = true;
 
         if (!string.IsNullOrEmpty(SongDataJson) && !_isGameLoaded)
         {
@@ -100,7 +103,26 @@ public partial class GamePage : ContentPage
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
+        _isPageActive = false;
         StopGame();
+        ScreenOrientationLock.Release();
+    }
+
+    private async Task EnsureLandscapeForDoublesAsync()
+    {
+        if (!_engine.IsDoubleChart) return;
+
+        if (DeviceInfo.Platform == DevicePlatform.Android || DeviceInfo.Platform == DevicePlatform.iOS)
+        {
+            ScreenOrientationLock.LockLandscape();
+
+            // Wait for the rotation so the first notes aren't missed, but never block the game.
+            for (var i = 0; i < 30 && _isPageActive && Width <= Height; i++)
+                await Task.Delay(50);
+        }
+
+        // The page may have been landscape before the chart loaded, so apply the doubles width now.
+        OnPageSizeChanged(this, EventArgs.Empty);
     }
 
     private static readonly HttpClient _http = new();
@@ -263,6 +285,10 @@ public partial class GamePage : ContentPage
             System.Diagnostics.Debug.WriteLine($"✅ Song loaded successfully");
             System.Diagnostics.Debug.WriteLine($"   Music path: {_song.MusicPath}");
             System.Diagnostics.Debug.WriteLine($"   Source path: {_song.SourcePath}");
+
+            if (!_isPageActive) return;
+            await EnsureLandscapeForDoublesAsync();
+            if (!_isPageActive) return;
 
             _isGameLoaded = true;
             StartGame();
